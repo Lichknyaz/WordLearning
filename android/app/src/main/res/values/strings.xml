@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Word Learning</string>
+    <string name="title_activity_main">Word Learning</string>
+    <string name="package_name">com.wordlearning.app</string>
+    <string name="custom_url_scheme">com.wordlearning.app</string>
+</resources>

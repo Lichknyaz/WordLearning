@@ -51,6 +51,75 @@ Example:
 добро;good
 ```
 
+## Android Build (Capacitor)
+
+Приложение может быть собрано для Android с использованием Capacitor.
+
+### Требования
+
+- Node.js и npm
+- Android Studio
+- Java Development Kit (JDK) 11 или выше
+
+### Первоначальная настройка
+
+1. Установите зависимости:
+```bash
+npm install
+```
+
+2. Соберите веб-приложение:
+```bash
+npm run build
+```
+
+3. Добавьте Android платформу (только при первом запуске):
+```bash
+npx cap add android
+```
+
+4. Синхронизируйте проект с Android:
+```bash
+npm run cap:sync
+```
+
+### Разработка и сборка
+
+**Быстрая сборка и открытие в Android Studio:**
+```bash
+npm run android:dev
+```
+
+**Только синхронизация с Android:**
+```bash
+npm run android:build
+```
+
+**Открыть Android Studio:**
+```bash
+npm run cap:open
+```
+
+### Сборка APK/AAB
+
+1. Откройте проект в Android Studio:
+```bash
+npm run cap:open
+```
+
+2. В Android Studio:
+   - Выберите `Build` → `Build Bundle(s) / APK(s)` → `Build APK(s)` для APK
+   - Или `Build` → `Generate Signed Bundle / APK` для подписанного релиза
+
+3. APK файл будет находиться в `android/app/build/outputs/apk/`
+
+### Конфигурация
+
+Основные настройки находятся в `capacitor.config.ts`:
+- `appId`: Идентификатор приложения (можно изменить)
+- `appName`: Название приложения
+- `webDir`: Директория с собранным веб-приложением
+
 ## Tech Stack
 
 - Vite
@@ -58,4 +127,5 @@ Example:
 - TypeScript
 - React Router
 - LocalStorage for persistence
+- Capacitor (для мобильных платформ)
 
