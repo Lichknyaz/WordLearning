@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getGroups, getCardsByGroupId } from '../utils/storage';
+import { getGroups, getCardsByGroupId, addCardToFavorites, isCardInFavorites } from '../utils/storage';
 import { Group, Card } from '../types';
 
 function TypingPractice() {
@@ -10,6 +10,7 @@ function TypingPractice() {
   const [userInput, setUserInput] = useState<string>('');
   const [result, setResult] = useState<{ correct: boolean; answer: string } | null>(null);
   const [shuffledCards, setShuffledCards] = useState<Card[]>([]);
+  const [currentCardInFavorites, setCurrentCardInFavorites] = useState<boolean>(false);
 
   useEffect(() => {
     setGroups(getGroups());
@@ -26,8 +27,20 @@ function TypingPractice() {
       setCurrentCardIndex(0);
       setUserInput('');
       setResult(null);
+      
+      // Проверяем статус избранного для первой карточки
+      if (shuffled.length > 0) {
+        setCurrentCardInFavorites(isCardInFavorites(shuffled[0]));
+      }
     }
   }, [selectedGroupId]);
+
+  // Обновляем статус избранного при смене карточки
+  useEffect(() => {
+    if (shuffledCards.length > 0 && shuffledCards[currentCardIndex]) {
+      setCurrentCardInFavorites(isCardInFavorites(shuffledCards[currentCardIndex]));
+    }
+  }, [currentCardIndex, shuffledCards]);
 
   // Проверка ответа
   const handleCheck = () => {
@@ -57,6 +70,23 @@ function TypingPractice() {
       setCurrentCardIndex(0);
       setUserInput('');
       setResult(null);
+      if (shuffled.length > 0) {
+        setCurrentCardInFavorites(isCardInFavorites(shuffled[0]));
+      }
+    }
+  };
+
+  // Обработчик добавления в избранное
+  const handleAddToFavorites = () => {
+    const currentCard = shuffledCards[currentCardIndex];
+    if (currentCard) {
+      const success = addCardToFavorites(currentCard);
+      if (success) {
+        setCurrentCardInFavorites(true);
+        alert('Card added to Favorites!');
+      } else {
+        alert('This card is already in Favorites!');
+      }
     }
   };
 
@@ -150,8 +180,35 @@ function TypingPractice() {
 
       <div className="practice-container">
         <div className="practice-card">
-          <div style={{ marginBottom: '20px', color: '#666', fontSize: '14px' }}>
-            Word {currentCardIndex + 1} of {shuffledCards.length}
+          <div style={{ position: 'relative' }}>
+            <div style={{ marginBottom: '20px', color: '#666', fontSize: '14px' }}>
+              Word {currentCardIndex + 1} of {shuffledCards.length}
+            </div>
+            {selectedGroupId && (() => {
+              const groups = getGroups();
+              const currentGroup = groups.find(g => g.id === selectedGroupId);
+              return currentGroup?.name !== 'Favorites' && (
+                <button
+                  className="btn-favorite"
+                  onClick={handleAddToFavorites}
+                  title={currentCardInFavorites ? 'Already in Favorites' : 'Add to Favorites'}
+                  disabled={currentCardInFavorites}
+                  style={{
+                    position: 'absolute',
+                    top: '0',
+                    right: '0',
+                    background: 'none',
+                    border: 'none',
+                    fontSize: '24px',
+                    cursor: currentCardInFavorites ? 'default' : 'pointer',
+                    opacity: currentCardInFavorites ? 0.5 : 1,
+                    padding: '5px',
+                  }}
+                >
+                  {currentCardInFavorites ? '⭐' : '☆'}
+                </button>
+              );
+            })()}
           </div>
           <h2>{currentCard.frontText}</h2>
           <div style={{ marginTop: '10px', color: '#666', fontSize: '14px' }}>

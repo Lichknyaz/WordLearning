@@ -1,6 +1,11 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { getGroups, addGroup, deleteGroup } from "../utils/storage";
+import {
+  getGroups,
+  addGroup,
+  deleteGroup,
+  getOrCreateFavoritesGroup,
+} from "../utils/storage";
 import { Group } from "../types";
 
 function GroupsList() {
@@ -11,6 +16,8 @@ function GroupsList() {
 
   // Загрузить группы при монтировании компонента
   useEffect(() => {
+    // Создаем группу Favorites если её еще нет
+    getOrCreateFavoritesGroup();
     setGroups(getGroups());
   }, []);
 
@@ -27,6 +34,14 @@ function GroupsList() {
   // Обработчик удаления группы
   const handleDeleteGroup = (groupId: string, e: React.MouseEvent) => {
     e.stopPropagation(); // Предотвратить переход на детали группы
+
+    // Проверяем, не пытаются ли удалить группу Favorites
+    const groupToDelete = groups.find((g) => g.id === groupId);
+    if (groupToDelete?.name === "Favorites") {
+      alert("Cannot delete Favorites group!");
+      return;
+    }
+
     if (window.confirm("Are you sure you want to delete this group?")) {
       deleteGroup(groupId);
       setGroups(getGroups());
@@ -99,13 +114,15 @@ function GroupsList() {
               onClick={() => handleGroupClick(group.id)}
             >
               <h3>{group.name}</h3>
-              <button
-                className="btn btn-danger"
-                style={{ marginTop: "10px" }}
-                onClick={(e) => handleDeleteGroup(group.id, e)}
-              >
-                Delete
-              </button>
+              {group.name !== "Favorites" && (
+                <button
+                  className="btn btn-danger"
+                  style={{ marginTop: "10px" }}
+                  onClick={(e) => handleDeleteGroup(group.id, e)}
+                >
+                  Delete
+                </button>
+              )}
             </div>
           ))}
         </div>

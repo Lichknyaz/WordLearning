@@ -110,3 +110,76 @@ export const updateCard = (cardId: string, updates: Partial<Omit<Card, 'id'>>): 
   }
 };
 
+// Получить или создать группу Favorites
+export const getOrCreateFavoritesGroup = (): Group => {
+  const data = loadData();
+  let favoritesGroup = data.groups.find(g => g.name === 'Favorites');
+  
+  if (!favoritesGroup) {
+    // Создаем группу Favorites если её нет
+    favoritesGroup = {
+      id: generateId(),
+      name: 'Favorites',
+    };
+    data.groups.push(favoritesGroup);
+    saveData(data);
+  }
+  
+  return favoritesGroup;
+};
+
+// Проверить, находится ли карточка в Favorites
+export const isCardInFavorites = (card: Card): boolean => {
+  const favoritesGroup = getOrCreateFavoritesGroup();
+  const favoritesCards = getCardsByGroupId(favoritesGroup.id);
+  
+  // Проверяем по содержанию карточки (frontText, backText, frontLang, backLang)
+  return favoritesCards.some(
+    favCard =>
+      favCard.frontText === card.frontText &&
+      favCard.backText === card.backText &&
+      favCard.frontLang === card.frontLang &&
+      favCard.backLang === card.backLang
+  );
+};
+
+// Добавить карточку в Favorites
+export const addCardToFavorites = (card: Card): boolean => {
+  const favoritesGroup = getOrCreateFavoritesGroup();
+  
+  // Проверяем, не добавлена ли уже эта карточка
+  if (isCardInFavorites(card)) {
+    return false; // Уже в избранном
+  }
+  
+  // Создаем новую карточку в группе Favorites с тем же содержанием
+  const newCard: Omit<Card, 'id'> = {
+    groupId: favoritesGroup.id,
+    frontLang: card.frontLang,
+    backLang: card.backLang,
+    frontText: card.frontText,
+    backText: card.backText,
+  };
+  
+  addCard(newCard);
+  return true;
+};
+
+// Удалить карточку из Favorites
+export const removeCardFromFavorites = (card: Card): void => {
+  const favoritesGroup = getOrCreateFavoritesGroup();
+  const favoritesCards = getCardsByGroupId(favoritesGroup.id);
+  
+  // Находим и удаляем все карточки с таким же содержанием
+  favoritesCards.forEach(favCard => {
+    if (
+      favCard.frontText === card.frontText &&
+      favCard.backText === card.backText &&
+      favCard.frontLang === card.frontLang &&
+      favCard.backLang === card.backLang
+    ) {
+      deleteCard(favCard.id);
+    }
+  });
+};
+

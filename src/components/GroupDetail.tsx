@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getGroups, getCardsByGroupId, deleteCard, addCardsBulk, updateCard } from '../utils/storage';
+import { getGroups, getCardsByGroupId, deleteCard, addCardsBulk, updateCard, addCardToFavorites, isCardInFavorites } from '../utils/storage';
 import { Group, Card } from '../types';
 import BulkAddDialog from './BulkAddDialog';
 import EditCardDialog from './EditCardDialog';
@@ -12,6 +12,7 @@ function GroupDetail() {
   const [cards, setCards] = useState<Card[]>([]);
   const [showBulkAdd, setShowBulkAdd] = useState(false);
   const [editingCard, setEditingCard] = useState<Card | null>(null);
+  const [favoritesStatus, setFavoritesStatus] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (groupId) {
@@ -19,7 +20,15 @@ function GroupDetail() {
       const foundGroup = groups.find(g => g.id === groupId);
       if (foundGroup) {
         setGroup(foundGroup);
-        setCards(getCardsByGroupId(groupId));
+        const groupCards = getCardsByGroupId(groupId);
+        setCards(groupCards);
+        
+        // Загружаем статус избранного для каждой карточки
+        const status: Record<string, boolean> = {};
+        groupCards.forEach(card => {
+          status[card.id] = isCardInFavorites(card);
+        });
+        setFavoritesStatus(status);
       } else {
         // Группа не найдена, вернуться к списку
         navigate('/groups');
@@ -80,6 +89,18 @@ function GroupDetail() {
     }
   };
 
+  // Обработчик добавления в избранное
+  const handleAddToFavorites = (card: Card) => {
+    const success = addCardToFavorites(card);
+    if (success) {
+      setFavoritesStatus(prev => ({ ...prev, [card.id]: true }));
+      // Показываем уведомление (можно заменить на toast или другой UI)
+      alert('Card added to Favorites!');
+    } else {
+      alert('This card is already in Favorites!');
+    }
+  };
+
   if (!group) {
     return <div>Loading...</div>;
   }
@@ -120,7 +141,28 @@ function GroupDetail() {
           {cards.map((card) => (
             <div key={card.id} className="card-item">
               <div className="card-item-content">
-                <div>
+                <div style={{ position: 'relative' }}>
+                  {group?.name !== 'Favorites' && (
+                    <button
+                      className="btn-favorite"
+                      onClick={() => handleAddToFavorites(card)}
+                      title={favoritesStatus[card.id] ? 'Already in Favorites' : 'Add to Favorites'}
+                      disabled={favoritesStatus[card.id]}
+                      style={{
+                        position: 'absolute',
+                        top: '-5px',
+                        right: '0',
+                        background: 'none',
+                        border: 'none',
+                        fontSize: '20px',
+                        cursor: favoritesStatus[card.id] ? 'default' : 'pointer',
+                        opacity: favoritesStatus[card.id] ? 0.5 : 1,
+                        padding: '5px',
+                      }}
+                    >
+                      {favoritesStatus[card.id] ? '⭐' : '☆'}
+                    </button>
+                  )}
                   <strong>{card.frontText}</strong> ({card.frontLang}) → {card.backText} ({card.backLang})
                 </div>
               </div>
