@@ -1,23 +1,94 @@
 # Word Learning - Vocabulary Flashcards App
 
-A simple vocabulary learning web application built with Vite, React, and TypeScript.
+A vocabulary learning web application built with Vite, React, TypeScript, and PostgreSQL.
 
 ## Features
 
+- **User Authentication**: Register and login with username/password
 - **Group Management**: Create and manage groups of vocabulary cards
 - **Card Management**: Add cards in bulk using a simple format
+- **Favorites System**: Add cards to favorites for quick access
 - **Flashcards Training**: Study cards with a flashcard interface
 - **Typing Practice**: Practice typing translations with instant feedback
+- **Multi-user Support**: Each user has their own data stored separately
+
+## Tech Stack
+
+### Frontend
+- Vite
+- React 18
+- TypeScript
+- React Router
+
+### Backend
+- Node.js + Express
+- TypeScript
+- Prisma ORM
+- PostgreSQL
+- JWT Authentication
 
 ## Getting Started
 
-### Installation
+### Prerequisites
 
+- Node.js 18+ and npm
+- PostgreSQL 14+ (or use Docker)
+- Docker and Docker Compose (optional, for containerized setup)
+
+### Development Setup
+
+1. **Clone the repository**
+```bash
+git clone <repository-url>
+cd WordLearning
+```
+
+2. **Backend Setup**
+
+```bash
+cd server
+npm install
+```
+
+3. **Configure Environment Variables**
+
+Create `server/.env` file:
+```env
+DATABASE_URL="postgresql://username:password@localhost:5432/wordlearning?schema=public"
+JWT_SECRET="your-super-secret-jwt-key-change-in-production"
+PORT=3001
+NODE_ENV=development
+```
+
+4. **Setup Database**
+
+```bash
+# Generate Prisma Client
+npm run prisma:generate
+
+# Run migrations
+npm run prisma:migrate
+```
+
+5. **Start Backend Server**
+
+```bash
+npm run dev
+```
+
+6. **Frontend Setup**
+
+In the root directory:
 ```bash
 npm install
 ```
 
-### Development
+Create `.env` file:
+```env
+VITE_API_URL=http://localhost:3001
+```
+
+7. **Start Frontend**
 
 ```bash
 npm run dev
@@ -25,107 +96,88 @@ npm run dev
 
 The app will be available at `http://localhost:5173`
 
-### Build
+### Docker Setup
+
+1. **Configure Environment Variables**
+
+Create `.env` file in root:
+```env
+POSTGRES_USER=wordlearning
+POSTGRES_PASSWORD=wordlearning123
+POSTGRES_DB=wordlearning
+JWT_SECRET=your-super-secret-jwt-key-change-in-production
+VITE_API_URL=http://localhost:3001
+```
+
+2. **Build and Run**
 
 ```bash
-npm run build
+docker-compose up -d
 ```
 
-## Usage
+This will start:
+- PostgreSQL on port 5432
+- Backend API on port 3001
+- Frontend on port 3000
 
-1. **Create Groups**: Go to the Groups page and create a new group
-2. **Add Cards**: Click on a group to view details and add cards in bulk
-3. **Study**: Use Flashcards Training or Typing Practice modes to learn
+### AWS Deployment
 
-### Bulk Card Format
+For AWS deployment, you'll need:
 
-When adding cards in bulk, use the format:
-```
-frontText;backText
-```
+1. **RDS PostgreSQL Instance**
+   - Create RDS PostgreSQL instance
+   - Note the endpoint, port, username, and password
 
-Example:
-```
-привет;hello
-мир;world
-добро;good
-```
+2. **EC2 or ECS for Backend**
+   - Deploy backend container
+   - Set `DATABASE_URL` to RDS endpoint
+   - Set `JWT_SECRET` to a secure random string
 
-## Android Build (Capacitor)
+3. **S3 + CloudFront for Frontend**
+   - Build frontend: `npm run build`
+   - Upload `dist/` to S3
+   - Configure CloudFront
+   - Set `VITE_API_URL` to backend API URL
 
-Приложение может быть собрано для Android с использованием Capacitor.
-
-### Требования
-
-- Node.js и npm
-- Android Studio
-- Java Development Kit (JDK) 11 или выше
-
-### Первоначальная настройка
-
-1. Установите зависимости:
+Or use Docker Compose on EC2:
 ```bash
-npm install
+# Update DATABASE_URL in .env to point to RDS
+docker-compose up -d
 ```
 
-2. Соберите веб-приложение:
-```bash
-npm run build
-```
+## API Endpoints
 
-3. Добавьте Android платформу (только при первом запуске):
-```bash
-npx cap add android
-```
+### Authentication
+- `POST /api/auth/register` - Register new user
+- `POST /api/auth/login` - Login
+- `GET /api/auth/verify` - Verify token
 
-4. Синхронизируйте проект с Android:
-```bash
-npm run cap:sync
-```
+### Groups
+- `GET /api/groups` - Get all groups
+- `GET /api/groups/:id` - Get group by ID
+- `POST /api/groups` - Create group
+- `PUT /api/groups/:id` - Update group
+- `DELETE /api/groups/:id` - Delete group
 
-### Разработка и сборка
+### Cards
+- `GET /api/cards/group/:groupId` - Get cards in group
+- `POST /api/cards` - Create card
+- `POST /api/cards/bulk` - Create cards in bulk
+- `PUT /api/cards/:id` - Update card
+- `DELETE /api/cards/:id` - Delete card
 
-**Быстрая сборка и открытие в Android Studio:**
-```bash
-npm run android:dev
-```
+All endpoints (except auth) require Bearer token in Authorization header.
 
-**Только синхронизация с Android:**
-```bash
-npm run android:build
-```
+## Database Schema
 
-**Открыть Android Studio:**
-```bash
-npm run cap:open
-```
+- **users**: User accounts
+- **groups**: Vocabulary groups (belongs to user)
+- **cards**: Vocabulary cards (belongs to group)
 
-### Сборка APK/AAB
+## Android Build
 
-1. Откройте проект в Android Studio:
-```bash
-npm run cap:open
-```
+See [ANDROID_SETUP.md](./ANDROID_SETUP.md) for Android build instructions.
 
-2. В Android Studio:
-   - Выберите `Build` → `Build Bundle(s) / APK(s)` → `Build APK(s)` для APK
-   - Или `Build` → `Generate Signed Bundle / APK` для подписанного релиза
+## License
 
-3. APK файл будет находиться в `android/app/build/outputs/apk/`
-
-### Конфигурация
-
-Основные настройки находятся в `capacitor.config.ts`:
-- `appId`: Идентификатор приложения (можно изменить)
-- `appName`: Название приложения
-- `webDir`: Директория с собранным веб-приложением
-
-## Tech Stack
-
-- Vite
-- React 18
-- TypeScript
-- React Router
-- LocalStorage for persistence
-- Capacitor (для мобильных платформ)
-
+MIT

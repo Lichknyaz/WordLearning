@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getGroups, getCardsByGroupId, deleteCard, addCardsBulk, updateCard, addCardToFavorites, isCardInFavorites } from '../utils/storage';
+import { getGroups, getCardsByGroupId, deleteCard, addCardsBulk, updateCard, addCardToFavorites, isCardInFavorites } from '../utils/storage-api';
 import { Group, Card } from '../types';
 import BulkAddDialog from './BulkAddDialog';
 import EditCardDialog from './EditCardDialog';
@@ -16,60 +16,63 @@ function GroupDetail() {
 
   useEffect(() => {
     if (groupId) {
-      const groups = getGroups();
+      loadGroupData();
+    }
+  }, [groupId, navigate]);
+
+  const loadGroupData = async () => {
+    if (!groupId) return;
+    
+    try {
+      const groups = await getGroups();
       const foundGroup = groups.find(g => g.id === groupId);
       if (foundGroup) {
         setGroup(foundGroup);
-        const groupCards = getCardsByGroupId(groupId);
+        const groupCards = await getCardsByGroupId(groupId);
         setCards(groupCards);
         
         // Загружаем статус избранного для каждой карточки
         const status: Record<string, boolean> = {};
-        groupCards.forEach(card => {
-          status[card.id] = isCardInFavorites(card);
-        });
+        for (const card of groupCards) {
+          status[card.id] = await isCardInFavorites(card);
+        }
         setFavoritesStatus(status);
       } else {
         // Группа не найдена, вернуться к списку
         navigate('/groups');
       }
+    } catch (error) {
+      console.error('Failed to load group data:', error);
+      navigate('/groups');
     }
-  }, [groupId, navigate]);
+  };
 
   // Обработчик удаления карточки
-  const handleDeleteCard = (cardId: string) => {
+  const handleDeleteCard = async (cardId: string) => {
     if (window.confirm('Are you sure you want to delete this card?')) {
-      deleteCard(cardId);
-      if (groupId) {
-        setCards(getCardsByGroupId(groupId));
+      try {
+        await deleteCard(cardId);
+        if (groupId) {
+          const groupCards = await getCardsByGroupId(groupId);
+          setCards(groupCards);
+        }
+      } catch (error: any) {
+        alert(error.message || 'Failed to delete card');
       }
     }
   };
 
   // Обработчик массового добавления карточек
-  const handleBulkAdd = (frontLang: string, backLang: string, lines: string[]) => {
+  const handleBulkAdd = async (frontLang: string, backLang: string, lines: string[]) => {
     if (!groupId) return;
 
-    const newCards = lines
-      .map(line => {
-        const [frontText, backText] = line.split(';').map(s => s.trim());
-        if (frontText && backText) {
-          return {
-            groupId,
-            frontLang,
-            backLang,
-            frontText,
-            backText,
-          };
-        }
-        return null;
-      })
-      .filter((card): card is Omit<Card, 'id'> => card !== null);
-
-    if (newCards.length > 0) {
-      addCardsBulk(newCards);
-      setCards(getCardsByGroupId(groupId));
+    try {
+      await addCardsBulk(groupId, frontLang, backLang, lines);
+      const groupCards = await getCardsByGroupId(groupId);
+      setCards(groupCards);
       setShowBulkAdd(false);
+    } catch (error: any) {
+      alert(error.message || 'Failed to add cards');
     }
   };
 
@@ -79,25 +82,33 @@ function GroupDetail() {
   };
 
   // Обработчик сохранения изменений карточки
-  const handleSaveCard = (updates: Partial<Omit<Card, 'id'>>) => {
+  const handleSaveCard = async (updates: Partial<Omit<Card, 'id'>>) => {
     if (editingCard) {
-      updateCard(editingCard.id, updates);
-      if (groupId) {
-        setCards(getCardsByGroupId(groupId));
+      try {
+        await updateCard(editingCard.id, updates);
+        if (groupId) {
+          const groupCards = await getCardsByGroupId(groupId);
+          setCards(groupCards);
+        }
+        setEditingCard(null);
+      } catch (error: any) {
+        alert(error.message || 'Failed to update card');
       }
-      setEditingCard(null);
     }
   };
 
   // Обработчик добавления в избранное
-  const handleAddToFavorites = (card: Card) => {
-    const success = addCardToFavorites(card);
-    if (success) {
-      setFavoritesStatus(prev => ({ ...prev, [card.id]: true }));
-      // Показываем уведомление (можно заменить на toast или другой UI)
-      alert('Card added to Favorites!');
-    } else {
-      alert('This card is already in Favorites!');
+  const handleAddToFavorites = async (card: Card) => {
+    try {
+      const success = await addCardToFavorites(card);
+      if (success) {
+        setFavoritesStatus(prev => ({ ...prev, [card.id]: true }));
+        alert('Card added to Favorites!');
+      } else {
+        alert('This card is already in Favorites!');
+      }
+    } catch (error: any) {
+      alert(error.message || 'Failed to add to favorites');
     }
   };
 

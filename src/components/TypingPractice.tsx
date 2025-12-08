@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getGroups, getCardsByGroupId, addCardToFavorites, isCardInFavorites } from '../utils/storage';
+import { getGroups, getCardsByGroupId, addCardToFavorites, isCardInFavorites } from '../utils/storage-api';
 import { Group, Card } from '../types';
 
 function TypingPractice() {
@@ -13,13 +13,30 @@ function TypingPractice() {
   const [currentCardInFavorites, setCurrentCardInFavorites] = useState<boolean>(false);
 
   useEffect(() => {
-    setGroups(getGroups());
+    loadGroups();
   }, []);
+
+  const loadGroups = async () => {
+    try {
+      const groupsList = await getGroups();
+      setGroups(groupsList);
+    } catch (error) {
+      console.error('Failed to load groups:', error);
+    }
+  };
 
   // Загрузить карточки при выборе группы
   useEffect(() => {
     if (selectedGroupId) {
-      const groupCards = getCardsByGroupId(selectedGroupId);
+      loadCards();
+    }
+  }, [selectedGroupId]);
+
+  const loadCards = async () => {
+    if (!selectedGroupId) return;
+    
+    try {
+      const groupCards = await getCardsByGroupId(selectedGroupId);
       // Перемешать карточки
       const shuffled = [...groupCards].sort(() => Math.random() - 0.5);
       setShuffledCards(shuffled);
@@ -30,16 +47,23 @@ function TypingPractice() {
       
       // Проверяем статус избранного для первой карточки
       if (shuffled.length > 0) {
-        setCurrentCardInFavorites(isCardInFavorites(shuffled[0]));
+        const inFavorites = await isCardInFavorites(shuffled[0]);
+        setCurrentCardInFavorites(inFavorites);
       }
+    } catch (error) {
+      console.error('Failed to load cards:', error);
     }
-  }, [selectedGroupId]);
+  };
 
   // Обновляем статус избранного при смене карточки
   useEffect(() => {
-    if (shuffledCards.length > 0 && shuffledCards[currentCardIndex]) {
-      setCurrentCardInFavorites(isCardInFavorites(shuffledCards[currentCardIndex]));
-    }
+    const updateFavoritesStatus = async () => {
+      if (shuffledCards.length > 0 && shuffledCards[currentCardIndex]) {
+        const inFavorites = await isCardInFavorites(shuffledCards[currentCardIndex]);
+        setCurrentCardInFavorites(inFavorites);
+      }
+    };
+    updateFavoritesStatus();
   }, [currentCardIndex, shuffledCards]);
 
   // Проверка ответа
@@ -58,7 +82,7 @@ function TypingPractice() {
   };
 
   // Переход к следующему слову
-  const handleNext = () => {
+  const handleNext = async () => {
     if (currentCardIndex < shuffledCards.length - 1) {
       setCurrentCardIndex(currentCardIndex + 1);
       setUserInput('');
@@ -71,21 +95,26 @@ function TypingPractice() {
       setUserInput('');
       setResult(null);
       if (shuffled.length > 0) {
-        setCurrentCardInFavorites(isCardInFavorites(shuffled[0]));
+        const inFavorites = await isCardInFavorites(shuffled[0]);
+        setCurrentCardInFavorites(inFavorites);
       }
     }
   };
 
   // Обработчик добавления в избранное
-  const handleAddToFavorites = () => {
+  const handleAddToFavorites = async () => {
     const currentCard = shuffledCards[currentCardIndex];
     if (currentCard) {
-      const success = addCardToFavorites(currentCard);
-      if (success) {
-        setCurrentCardInFavorites(true);
-        alert('Card added to Favorites!');
-      } else {
-        alert('This card is already in Favorites!');
+      try {
+        const success = await addCardToFavorites(currentCard);
+        if (success) {
+          setCurrentCardInFavorites(true);
+          alert('Card added to Favorites!');
+        } else {
+          alert('This card is already in Favorites!');
+        }
+      } catch (error: any) {
+        alert(error.message || 'Failed to add to favorites');
       }
     }
   };
@@ -185,7 +214,6 @@ function TypingPractice() {
               Word {currentCardIndex + 1} of {shuffledCards.length}
             </div>
             {selectedGroupId && (() => {
-              const groups = getGroups();
               const currentGroup = groups.find(g => g.id === selectedGroupId);
               return currentGroup?.name !== 'Favorites' && (
                 <button

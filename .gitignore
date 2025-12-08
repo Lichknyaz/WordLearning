@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Environment variables
+.env
+.env.local
+.env.*.local
+
 # Capacitor
 android/app/build
 android/build
@@ -34,3 +39,7 @@ android/.cxx
 *.sln
 *.sw?
 
+# Server
+server/node_modules
+server/dist
+server/.env

@@ -4,7 +4,7 @@ import {
   getCardsByGroupId,
   addCardToFavorites,
   isCardInFavorites,
-} from "../utils/storage";
+} from "../utils/storage-api";
 import { Group, Card } from "../types";
 
 function FlashcardsTraining() {
@@ -18,13 +18,30 @@ function FlashcardsTraining() {
     useState<boolean>(false);
 
   useEffect(() => {
-    setGroups(getGroups());
+    loadGroups();
   }, []);
+
+  const loadGroups = async () => {
+    try {
+      const groupsList = await getGroups();
+      setGroups(groupsList);
+    } catch (error) {
+      console.error("Failed to load groups:", error);
+    }
+  };
 
   // Загрузить карточки при выборе группы
   useEffect(() => {
     if (selectedGroupId) {
-      const groupCards = getCardsByGroupId(selectedGroupId);
+      loadCards();
+    }
+  }, [selectedGroupId]);
+
+  const loadCards = async () => {
+    if (!selectedGroupId) return;
+
+    try {
+      const groupCards = await getCardsByGroupId(selectedGroupId);
       // Перемешать карточки
       const shuffled = [...groupCards].sort(() => Math.random() - 0.5);
       setShuffledCards(shuffled);
@@ -34,18 +51,25 @@ function FlashcardsTraining() {
 
       // Проверяем статус избранного для первой карточки
       if (shuffled.length > 0) {
-        setCurrentCardInFavorites(isCardInFavorites(shuffled[0]));
+        const inFavorites = await isCardInFavorites(shuffled[0]);
+        setCurrentCardInFavorites(inFavorites);
       }
+    } catch (error) {
+      console.error("Failed to load cards:", error);
     }
-  }, [selectedGroupId]);
+  };
 
   // Обновляем статус избранного при смене карточки
   useEffect(() => {
-    if (shuffledCards.length > 0 && shuffledCards[currentCardIndex]) {
-      setCurrentCardInFavorites(
-        isCardInFavorites(shuffledCards[currentCardIndex])
-      );
-    }
+    const updateFavoritesStatus = async () => {
+      if (shuffledCards.length > 0 && shuffledCards[currentCardIndex]) {
+        const inFavorites = await isCardInFavorites(
+          shuffledCards[currentCardIndex]
+        );
+        setCurrentCardInFavorites(inFavorites);
+      }
+    };
+    updateFavoritesStatus();
   }, [currentCardIndex, shuffledCards]);
 
   // Обработчик "I Know" - удаляет карточку из последовательности
@@ -89,30 +113,39 @@ function FlashcardsTraining() {
   };
 
   // Сброс тренировки - восстановить все карточки
-  const handleResetTraining = () => {
+  const handleResetTraining = async () => {
     if (selectedGroupId) {
-      const groupCards = getCardsByGroupId(selectedGroupId);
-      const shuffled = [...groupCards].sort(() => Math.random() - 0.5);
-      setShuffledCards(shuffled);
-      setCards(shuffled);
-      setCurrentCardIndex(0);
-      setShowAnswer(false);
-      if (shuffled.length > 0) {
-        setCurrentCardInFavorites(isCardInFavorites(shuffled[0]));
+      try {
+        const groupCards = await getCardsByGroupId(selectedGroupId);
+        const shuffled = [...groupCards].sort(() => Math.random() - 0.5);
+        setShuffledCards(shuffled);
+        setCards(shuffled);
+        setCurrentCardIndex(0);
+        setShowAnswer(false);
+        if (shuffled.length > 0) {
+          const inFavorites = await isCardInFavorites(shuffled[0]);
+          setCurrentCardInFavorites(inFavorites);
+        }
+      } catch (error) {
+        console.error("Failed to reset training:", error);
       }
     }
   };
 
   // Обработчик добавления в избранное
-  const handleAddToFavorites = () => {
+  const handleAddToFavorites = async () => {
     const currentCard = shuffledCards[currentCardIndex];
     if (currentCard) {
-      const success = addCardToFavorites(currentCard);
-      if (success) {
-        setCurrentCardInFavorites(true);
-        alert("Card added to Favorites!");
-      } else {
-        alert("This card is already in Favorites!");
+      try {
+        const success = await addCardToFavorites(currentCard);
+        if (success) {
+          setCurrentCardInFavorites(true);
+          alert("Card added to Favorites!");
+        } else {
+          alert("This card is already in Favorites!");
+        }
+      } catch (error: any) {
+        alert(error.message || "Failed to add to favorites");
       }
     }
   };
@@ -252,7 +285,6 @@ function FlashcardsTraining() {
             </div>
             {selectedGroupId &&
               (() => {
-                const groups = getGroups();
                 const currentGroup = groups.find(
                   (g) => g.id === selectedGroupId
                 );

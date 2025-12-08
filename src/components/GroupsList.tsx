@@ -5,7 +5,7 @@ import {
   addGroup,
   deleteGroup,
   getOrCreateFavoritesGroup,
-} from "../utils/storage";
+} from "../utils/storage-api";
 import { Group } from "../types";
 
 function GroupsList() {
@@ -16,23 +16,36 @@ function GroupsList() {
 
   // Загрузить группы при монтировании компонента
   useEffect(() => {
-    // Создаем группу Favorites если её еще нет
-    getOrCreateFavoritesGroup();
-    setGroups(getGroups());
+    loadGroups();
   }, []);
 
+  const loadGroups = async () => {
+    try {
+      // Создаем группу Favorites если её еще нет
+      await getOrCreateFavoritesGroup();
+      const groupsList = await getGroups();
+      setGroups(groupsList);
+    } catch (error) {
+      console.error('Failed to load groups:', error);
+    }
+  };
+
   // Обработчик создания новой группы
-  const handleCreateGroup = () => {
+  const handleCreateGroup = async () => {
     if (newGroupName.trim()) {
-      addGroup(newGroupName);
-      setGroups(getGroups());
-      setNewGroupName("");
-      setShowAddForm(false);
+      try {
+        await addGroup(newGroupName);
+        await loadGroups();
+        setNewGroupName("");
+        setShowAddForm(false);
+      } catch (error: any) {
+        alert(error.message || 'Failed to create group');
+      }
     }
   };
 
   // Обработчик удаления группы
-  const handleDeleteGroup = (groupId: string, e: React.MouseEvent) => {
+  const handleDeleteGroup = async (groupId: string, e: React.MouseEvent) => {
     e.stopPropagation(); // Предотвратить переход на детали группы
 
     // Проверяем, не пытаются ли удалить группу Favorites
@@ -43,8 +56,12 @@ function GroupsList() {
     }
 
     if (window.confirm("Are you sure you want to delete this group?")) {
-      deleteGroup(groupId);
-      setGroups(getGroups());
+      try {
+        await deleteGroup(groupId);
+        await loadGroups();
+      } catch (error: any) {
+        alert(error.message || 'Failed to delete group');
+      }
     }
   };
 
