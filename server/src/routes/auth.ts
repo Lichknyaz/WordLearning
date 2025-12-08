@@ -1,18 +1,23 @@
-import express, { Request, Response } from 'express';
-import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
-import { body, validationResult } from 'express-validator';
-import { prisma } from '../utils/prisma.js';
-import { JWT_SECRET } from '../middleware/auth.js';
+import express, { Request, Response } from "express";
+import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
+import { body, validationResult } from "express-validator";
+import { prisma } from "../utils/prisma.js";
+import { JWT_SECRET } from "../middleware/auth.js";
 
 const router = express.Router();
 
 // Регистрация
 router.post(
-  '/register',
+  "/register",
   [
-    body('username').trim().isLength({ min: 3, max: 50 }).withMessage('Username must be 3-50 characters'),
-    body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters'),
+    body("username")
+      .trim()
+      .isLength({ min: 3, max: 50 })
+      .withMessage("Username must be 3-50 characters"),
+    body("password")
+      .isLength({ min: 6 })
+      .withMessage("Password must be at least 6 characters"),
   ],
   async (req: Request, res: Response) => {
     try {
@@ -29,7 +34,7 @@ router.post(
       });
 
       if (existingUser) {
-        return res.status(400).json({ error: 'Username already exists' });
+        return res.status(400).json({ error: "Username already exists" });
       }
 
       // Хешируем пароль
@@ -52,7 +57,7 @@ router.post(
       const token = jwt.sign(
         { userId: user.id, username: user.username },
         JWT_SECRET,
-        { expiresIn: '7d' }
+        { expiresIn: "7d" }
       );
 
       res.status(201).json({
@@ -63,18 +68,18 @@ router.post(
         },
       });
     } catch (error: any) {
-      console.error('Registration error:', error);
-      res.status(500).json({ error: 'Failed to register user' });
+      console.error("Registration error:", error);
+      res.status(500).json({ error: "Failed to register user" });
     }
   }
 );
 
 // Вход
 router.post(
-  '/login',
+  "/login",
   [
-    body('username').trim().notEmpty().withMessage('Username is required'),
-    body('password').notEmpty().withMessage('Password is required'),
+    body("username").trim().notEmpty().withMessage("Username is required"),
+    body("password").notEmpty().withMessage("Password is required"),
   ],
   async (req: Request, res: Response) => {
     try {
@@ -91,21 +96,21 @@ router.post(
       });
 
       if (!user) {
-        return res.status(401).json({ error: 'Invalid username or password' });
+        return res.status(401).json({ error: "Invalid username or password" });
       }
 
       // Проверяем пароль
       const isValidPassword = await bcrypt.compare(password, user.password);
 
       if (!isValidPassword) {
-        return res.status(401).json({ error: 'Invalid username or password' });
+        return res.status(401).json({ error: "Invalid username or password" });
       }
 
       // Создаем JWT токен
       const token = jwt.sign(
         { userId: user.id, username: user.username },
         JWT_SECRET,
-        { expiresIn: '7d' }
+        { expiresIn: "7d" }
       );
 
       res.json({
@@ -116,19 +121,19 @@ router.post(
         },
       });
     } catch (error: any) {
-      console.error('Login error:', error);
-      res.status(500).json({ error: 'Failed to login' });
+      console.error("Login error:", error);
+      res.status(500).json({ error: "Failed to login" });
     }
   }
 );
 
 // Проверка токена
-router.get('/verify', async (req, res) => {
-  const authHeader = req.headers['authorization'];
-  const token = authHeader && authHeader.split(' ')[1];
+router.get("/verify", async (req, res) => {
+  const authHeader = req.headers["authorization"];
+  const token = authHeader && authHeader.split(" ")[1];
 
   if (!token) {
-    return res.status(401).json({ error: 'No token provided' });
+    return res.status(401).json({ error: "No token provided" });
   }
 
   try {
@@ -142,14 +147,13 @@ router.get('/verify', async (req, res) => {
     });
 
     if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+      return res.status(404).json({ error: "User not found" });
     }
 
     res.json({ valid: true, user });
   } catch (error) {
-    res.status(401).json({ error: 'Invalid token' });
+    res.status(401).json({ error: "Invalid token" });
   }
 });
 
 export default router;
-

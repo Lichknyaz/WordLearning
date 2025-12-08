@@ -1,12 +1,12 @@
-import express, { Response } from 'express';
-import { body, validationResult } from 'express-validator';
-import { prisma } from '../utils/prisma.js';
-import { AuthRequest } from '../middleware/auth.js';
+import express, { Response } from "express";
+import { body, validationResult } from "express-validator";
+import { prisma } from "../utils/prisma.js";
+import { AuthRequest } from "../middleware/auth.js";
 
 const router = express.Router();
 
 // Получить все карточки группы
-router.get('/group/:groupId', async (req: AuthRequest, res: Response) => {
+router.get("/group/:groupId", async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.userId!;
     const { groupId } = req.params;
@@ -20,30 +20,33 @@ router.get('/group/:groupId', async (req: AuthRequest, res: Response) => {
     });
 
     if (!group) {
-      return res.status(404).json({ error: 'Group not found' });
+      return res.status(404).json({ error: "Group not found" });
     }
 
     const cards = await prisma.card.findMany({
       where: { groupId },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
     });
 
     res.json(cards);
   } catch (error: any) {
-    console.error('Get cards error:', error);
-    res.status(500).json({ error: 'Failed to fetch cards' });
+    console.error("Get cards error:", error);
+    res.status(500).json({ error: "Failed to fetch cards" });
   }
 });
 
 // Создать карточку
 router.post(
-  '/',
+  "/",
   [
-    body('groupId').notEmpty().withMessage('Group ID is required'),
-    body('frontLang').trim().notEmpty().withMessage('Front language is required'),
-    body('backLang').trim().notEmpty().withMessage('Back language is required'),
-    body('frontText').trim().notEmpty().withMessage('Front text is required'),
-    body('backText').trim().notEmpty().withMessage('Back text is required'),
+    body("groupId").notEmpty().withMessage("Group ID is required"),
+    body("frontLang")
+      .trim()
+      .notEmpty()
+      .withMessage("Front language is required"),
+    body("backLang").trim().notEmpty().withMessage("Back language is required"),
+    body("frontText").trim().notEmpty().withMessage("Front text is required"),
+    body("backText").trim().notEmpty().withMessage("Back text is required"),
   ],
   async (req: AuthRequest, res: Response) => {
     try {
@@ -64,7 +67,7 @@ router.post(
       });
 
       if (!group) {
-        return res.status(404).json({ error: 'Group not found' });
+        return res.status(404).json({ error: "Group not found" });
       }
 
       const card = await prisma.card.create({
@@ -79,20 +82,23 @@ router.post(
 
       res.status(201).json(card);
     } catch (error: any) {
-      console.error('Create card error:', error);
-      res.status(500).json({ error: 'Failed to create card' });
+      console.error("Create card error:", error);
+      res.status(500).json({ error: "Failed to create card" });
     }
   }
 );
 
 // Создать карточки массово
 router.post(
-  '/bulk',
+  "/bulk",
   [
-    body('groupId').notEmpty().withMessage('Group ID is required'),
-    body('frontLang').trim().notEmpty().withMessage('Front language is required'),
-    body('backLang').trim().notEmpty().withMessage('Back language is required'),
-    body('cards').isArray().withMessage('Cards must be an array'),
+    body("groupId").notEmpty().withMessage("Group ID is required"),
+    body("frontLang")
+      .trim()
+      .notEmpty()
+      .withMessage("Front language is required"),
+    body("backLang").trim().notEmpty().withMessage("Back language is required"),
+    body("cards").isArray().withMessage("Cards must be an array"),
   ],
   async (req: AuthRequest, res: Response) => {
     try {
@@ -113,13 +119,15 @@ router.post(
       });
 
       if (!group) {
-        return res.status(404).json({ error: 'Group not found' });
+        return res.status(404).json({ error: "Group not found" });
       }
 
       // Валидируем и создаем карточки
       const validCards = cards
         .map((card: any) => {
-          const [frontText, backText] = (card.line || card).split(';').map((s: string) => s.trim());
+          const [frontText, backText] = (card.line || card)
+            .split(";")
+            .map((s: string) => s.trim());
           if (frontText && backText) {
             return {
               groupId,
@@ -134,7 +142,7 @@ router.post(
         .filter((card: any) => card !== null);
 
       if (validCards.length === 0) {
-        return res.status(400).json({ error: 'No valid cards to create' });
+        return res.status(400).json({ error: "No valid cards to create" });
       }
 
       const createdCards = await prisma.card.createMany({
@@ -149,26 +157,26 @@ router.post(
           backLang,
           frontText: { in: validCards.map((c: any) => c.frontText) },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         take: createdCards.count,
       });
 
       res.status(201).json(newCards);
     } catch (error: any) {
-      console.error('Bulk create cards error:', error);
-      res.status(500).json({ error: 'Failed to create cards' });
+      console.error("Bulk create cards error:", error);
+      res.status(500).json({ error: "Failed to create cards" });
     }
   }
 );
 
 // Обновить карточку
 router.put(
-  '/:cardId',
+  "/:cardId",
   [
-    body('frontLang').optional().trim().notEmpty(),
-    body('backLang').optional().trim().notEmpty(),
-    body('frontText').optional().trim().notEmpty(),
-    body('backText').optional().trim().notEmpty(),
+    body("frontLang").optional().trim().notEmpty(),
+    body("backLang").optional().trim().notEmpty(),
+    body("frontText").optional().trim().notEmpty(),
+    body("backText").optional().trim().notEmpty(),
   ],
   async (req: AuthRequest, res: Response) => {
     try {
@@ -195,7 +203,7 @@ router.put(
       });
 
       if (!card || card.group.userId !== userId) {
-        return res.status(404).json({ error: 'Card not found' });
+        return res.status(404).json({ error: "Card not found" });
       }
 
       const updatedCard = await prisma.card.update({
@@ -205,14 +213,14 @@ router.put(
 
       res.json(updatedCard);
     } catch (error: any) {
-      console.error('Update card error:', error);
-      res.status(500).json({ error: 'Failed to update card' });
+      console.error("Update card error:", error);
+      res.status(500).json({ error: "Failed to update card" });
     }
   }
 );
 
 // Удалить карточку
-router.delete('/:cardId', async (req: AuthRequest, res) => {
+router.delete("/:cardId", async (req: AuthRequest, res) => {
   try {
     const userId = req.userId!;
     const { cardId } = req.params;
@@ -226,19 +234,18 @@ router.delete('/:cardId', async (req: AuthRequest, res) => {
     });
 
     if (!card || card.group.userId !== userId) {
-      return res.status(404).json({ error: 'Card not found' });
+      return res.status(404).json({ error: "Card not found" });
     }
 
     await prisma.card.delete({
       where: { id: cardId },
     });
 
-    res.json({ message: 'Card deleted successfully' });
+    res.json({ message: "Card deleted successfully" });
   } catch (error: any) {
-    console.error('Delete card error:', error);
-    res.status(500).json({ error: 'Failed to delete card' });
+    console.error("Delete card error:", error);
+    res.status(500).json({ error: "Failed to delete card" });
   }
 });
 
 export default router;
-

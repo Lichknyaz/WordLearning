@@ -1,18 +1,18 @@
-import express, { Response } from 'express';
-import { body, validationResult } from 'express-validator';
-import { prisma } from '../utils/prisma.js';
-import { AuthRequest } from '../middleware/auth.js';
+import express, { Response } from "express";
+import { body, validationResult } from "express-validator";
+import { prisma } from "../utils/prisma.js";
+import { AuthRequest } from "../middleware/auth.js";
 
 const router = express.Router();
 
 // Получить все группы пользователя
-router.get('/', async (req: AuthRequest, res: Response) => {
+router.get("/", async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.userId!;
 
     const groups = await prisma.group.findMany({
       where: { userId },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
       include: {
         _count: {
           select: { cards: true },
@@ -20,19 +20,21 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       },
     });
 
-    res.json(groups.map(group => ({
-      id: group.id,
-      name: group.name,
-      cardCount: group._count.cards,
-    })));
+    res.json(
+      groups.map((group) => ({
+        id: group.id,
+        name: group.name,
+        cardCount: group._count.cards,
+      }))
+    );
   } catch (error: any) {
-    console.error('Get groups error:', error);
-    res.status(500).json({ error: 'Failed to fetch groups' });
+    console.error("Get groups error:", error);
+    res.status(500).json({ error: "Failed to fetch groups" });
   }
 });
 
 // Получить группу по ID
-router.get('/:groupId', async (req: AuthRequest, res: Response) => {
+router.get("/:groupId", async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.userId!;
     const { groupId } = req.params;
@@ -50,7 +52,7 @@ router.get('/:groupId', async (req: AuthRequest, res: Response) => {
     });
 
     if (!group) {
-      return res.status(404).json({ error: 'Group not found' });
+      return res.status(404).json({ error: "Group not found" });
     }
 
     res.json({
@@ -59,15 +61,15 @@ router.get('/:groupId', async (req: AuthRequest, res: Response) => {
       cardCount: group._count.cards,
     });
   } catch (error: any) {
-    console.error('Get group error:', error);
-    res.status(500).json({ error: 'Failed to fetch group' });
+    console.error("Get group error:", error);
+    res.status(500).json({ error: "Failed to fetch group" });
   }
 });
 
 // Создать новую группу
 router.post(
-  '/',
-  [body('name').trim().notEmpty().withMessage('Group name is required')],
+  "/",
+  [body("name").trim().notEmpty().withMessage("Group name is required")],
   async (req: AuthRequest, res: Response) => {
     try {
       const errors = validationResult(req);
@@ -87,7 +89,9 @@ router.post(
       });
 
       if (existingGroup) {
-        return res.status(400).json({ error: 'Group with this name already exists' });
+        return res
+          .status(400)
+          .json({ error: "Group with this name already exists" });
       }
 
       const group = await prisma.group.create({
@@ -103,16 +107,16 @@ router.post(
         cardCount: 0,
       });
     } catch (error: any) {
-      console.error('Create group error:', error);
-      res.status(500).json({ error: 'Failed to create group' });
+      console.error("Create group error:", error);
+      res.status(500).json({ error: "Failed to create group" });
     }
   }
 );
 
 // Обновить группу
 router.put(
-  '/:groupId',
-  [body('name').trim().notEmpty().withMessage('Group name is required')],
+  "/:groupId",
+  [body("name").trim().notEmpty().withMessage("Group name is required")],
   async (req: AuthRequest, res: Response) => {
     try {
       const errors = validationResult(req);
@@ -132,7 +136,7 @@ router.put(
       });
 
       if (!group) {
-        return res.status(404).json({ error: 'Group not found' });
+        return res.status(404).json({ error: "Group not found" });
       }
 
       // Проверяем, не существует ли уже группа с таким именем
@@ -145,7 +149,9 @@ router.put(
       });
 
       if (existingGroup) {
-        return res.status(400).json({ error: 'Group with this name already exists' });
+        return res
+          .status(400)
+          .json({ error: "Group with this name already exists" });
       }
 
       const updatedGroup = await prisma.group.update({
@@ -158,14 +164,14 @@ router.put(
         name: updatedGroup.name,
       });
     } catch (error: any) {
-      console.error('Update group error:', error);
-      res.status(500).json({ error: 'Failed to update group' });
+      console.error("Update group error:", error);
+      res.status(500).json({ error: "Failed to update group" });
     }
   }
 );
 
 // Удалить группу
-router.delete('/:groupId', async (req: AuthRequest, res: Response) => {
+router.delete("/:groupId", async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.userId!;
     const { groupId } = req.params;
@@ -178,24 +184,23 @@ router.delete('/:groupId', async (req: AuthRequest, res: Response) => {
     });
 
     if (!group) {
-      return res.status(404).json({ error: 'Group not found' });
+      return res.status(404).json({ error: "Group not found" });
     }
 
     // Проверяем, не является ли это группой Favorites
-    if (group.name === 'Favorites') {
-      return res.status(400).json({ error: 'Cannot delete Favorites group' });
+    if (group.name === "Favorites") {
+      return res.status(400).json({ error: "Cannot delete Favorites group" });
     }
 
     await prisma.group.delete({
       where: { id: groupId },
     });
 
-    res.json({ message: 'Group deleted successfully' });
+    res.json({ message: "Group deleted successfully" });
   } catch (error: any) {
-    console.error('Delete group error:', error);
-    res.status(500).json({ error: 'Failed to delete group' });
+    console.error("Delete group error:", error);
+    res.status(500).json({ error: "Failed to delete group" });
   }
 });
 
 export default router;
-
